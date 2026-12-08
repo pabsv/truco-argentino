@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { teamColor } from '../lib/teamColors'
 import { addPoint, breakRun, type Runs } from '../lib/streaks'
+import { canvasToFile, renderShareCard, shareResult } from '../lib/shareCard'
 
 // One entry per effective score change during the game; the full log lets the
 // summary reconstruct how the match unfolded (momentum, streaks, lead changes).
@@ -321,6 +322,44 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
     statCards.push({ label: '📈 Máx. ventaja', value: `${teams[stats.maxLead.team].name} +${stats.maxLead.margin}`, color: teamColor(stats.maxLead.team) })
   }
 
+  const headline = `¡${winnerName} ${teams.find(t => t.name === winnerName)?.players.length === 1 ? 'gana' : 'ganan'}!`
+
+  // Build the story image as soon as the summary opens: iOS only opens the
+  // share sheet straight from a tap, so the file must be ready by then
+  const [shareFile, setShareFile] = useState<File | null>(null)
+  const [shareNote, setShareNote] = useState<string | null>(null)
+  const statKey = statCards.map(c => `${c.label}${c.value}`).join('|')
+  useEffect(() => {
+    let live = true
+    const canvas = renderShareCard({
+      teams: teams.map(t => ({ name: t.name, score: t.score })),
+      winner: winnerIndex,
+      headline,
+      taunt,
+      timeline,
+      stats: statCards,
+    })
+    canvasToFile(canvas).then(file => {
+      if (live) setShareFile(file)
+    })
+    return () => {
+      live = false
+    }
+    // statKey stands in for statCards, which is rebuilt every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teams, winnerIndex, headline, taunt, timeline, statKey])
+
+  const share = async () => {
+    if (!shareFile) return
+    const score = teams.map(t => t.score).join(' a ')
+    const text = `${headline} ${score} al truco 🏆 ${window.location.origin}`
+    const result = await shareResult(shareFile, text)
+    if (result === 'downloaded') {
+      setShareNote('Imagen guardada')
+      setTimeout(() => setShareNote(null), 2000)
+    }
+  }
+
   return (
     <div className="modal-backdrop fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={closeFromBackdrop}>
       <div
@@ -329,7 +368,7 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
       >
         <div className="text-center mb-3">
           <span className="trophy text-3xl">🏆</span>
-          <h2 className="text-lg font-bold mt-1" style={{ color: winnerColor }}>¡{winnerName} {teams.find(t => t.name === winnerName)?.players.length === 1 ? 'gana' : 'ganan'}!</h2>
+          <h2 className="text-lg font-bold mt-1" style={{ color: winnerColor }}>{headline}</h2>
           {taunt && <p className="text-yellow-300 font-semibold text-sm mt-1">{taunt}</p>}
         </div>
 
@@ -363,6 +402,13 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
           </div>
         )}
 
+        <button
+          onClick={share}
+          disabled={!shareFile}
+          className="w-full mb-2 py-2.5 bg-green-700 hover:bg-green-600 active:bg-green-500 disabled:opacity-50 rounded-lg font-bold transition active:scale-[0.98]"
+        >
+          {shareNote ?? '📤 Compartir resultado'}
+        </button>
         <button
           onClick={onNewGame}
           className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-900 rounded-lg font-bold transition active:scale-[0.98]"
