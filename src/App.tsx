@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useWakeLock } from './hooks/useWakeLock'
 import { GameSummary, type ScoreEvent } from './components/GameSummary'
-import { ShareApp } from './components/ShareApp'
 import { CardRanking } from './components/CardRanking'
 import { teamColor } from './lib/teamColors'
 import { stickColor, useSkin } from './lib/skins'
 import { MatchBox } from './components/MatchBox'
-import { SkinsTab } from './components/SkinsTab'
+import { Settings } from './components/Settings'
 import { TeamPicker } from './components/TeamPicker'
 import { loadPlayers, savePlayers } from './lib/players'
 import { addPoint, breakRun, type Runs } from './lib/streaks'
@@ -306,16 +305,25 @@ function App() {
     <div className="app-fade fixed inset-0 bg-green-800 flex flex-col text-white overflow-hidden touch-none">
       {/* Header with safe area for notch */}
       <header className="bg-green-900 px-3 border-b border-green-700 flex-shrink-0 flex items-center justify-between" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}>
-        <div className="w-7" />
+        <button
+          onClick={() => setShowRanking(true)}
+          aria-label="Orden de las cartas"
+          title="Orden de las cartas"
+          className="w-9 h-9 rounded-full bg-green-700 border border-green-600 active:bg-green-600 flex items-center justify-center flex-shrink-0"
+        >
+          <CardsIcon />
+        </button>
         <div className="flex items-center gap-2 py-1">
           <img src="/anchobasto.jpg" alt="Ancho de Basto" className="h-8 w-auto rounded" />
           <h1 className="text-lg font-bold tracking-wide">Truco</h1>
         </div>
         <button
           onClick={() => setShowInfo(true)}
-          className="w-7 h-7 text-xs font-bold rounded-full bg-green-600 border border-green-500 flex items-center justify-center flex-shrink-0"
+          aria-label="Ajustes"
+          title="Ajustes"
+          className="w-9 h-9 rounded-full bg-green-700 border border-green-600 active:bg-green-600 flex items-center justify-center flex-shrink-0"
         >
-          ?
+          <GearIcon />
         </button>
       </header>
 
@@ -469,13 +477,12 @@ function App() {
         />
       )}
 
-      {/* Info modal */}
+      {/* Settings: full screen page */}
       {showInfo && (
-        <InfoModal
+        <Settings
           onClose={() => setShowInfo(false)}
           threePlayerMode={threePlayerMode}
           onToggleThreePlayer={() => setThreePlayerMode(prev => !prev)}
-          onShowRanking={() => { setShowInfo(false); setShowRanking(true) }}
         />
       )}
 
@@ -826,101 +833,23 @@ function WinCelebration({ winner, onDone }: WinCelebrationProps) {
   )
 }
 
-interface InfoModalProps {
-  onClose: () => void
-  threePlayerMode: boolean
-  onToggleThreePlayer: () => void
-  onShowRanking: () => void
+// Header icons, hand drawn: two fanned cards (card order) and a gear (settings)
+function CardsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-7 h-7" aria-hidden="true">
+      <rect x="3.5" y="5" width="10" height="14.5" rx="1.8" transform="rotate(-12 8.5 12.25)" fill="#fffdf6" stroke="#14532d" strokeWidth="1.2" />
+      <rect x="10" y="4" width="10" height="14.5" rx="1.8" transform="rotate(10 15 11.25)" fill="#fffdf6" stroke="#14532d" strokeWidth="1.2" />
+      <path d="M15.6 7.6l1.2 1.6v4.4h-2.4V9.2z" transform="rotate(10 15 11.25)" fill="#1d4ed8" />
+    </svg>
+  )
 }
 
-function InfoModal({ onClose, threePlayerMode, onToggleThreePlayer, onShowRanking }: InfoModalProps) {
-  const [tab, setTab] = useState<'general' | 'skins'>(() =>
-    sessionStorage.getItem('truco-settings-tab') === 'skins' ? 'skins' : 'general',
-  )
-  const pickTab = (t: 'general' | 'skins') => {
-    setTab(t)
-    try { sessionStorage.setItem('truco-settings-tab', t) } catch { /* private mode */ }
-  }
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-  const isAndroid = /Android/.test(navigator.userAgent)
-
+function GearIcon() {
   return (
-    <div className="modal-backdrop fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="modal-card bg-green-900 rounded-xl p-5 max-w-xs w-full border border-green-600 max-h-[85dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        {/* Tabs */}
-        <div role="tablist" className="mb-4 grid grid-cols-2 gap-1 p-1 rounded-xl bg-green-950/60 border border-green-700">
-          {([['general', '⚙️ General'], ['skins', '🎨 Skins']] as const).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => pickTab(id)}
-              className={`py-1.5 rounded-lg text-sm font-bold transition ${
-                tab === id ? 'bg-yellow-500 text-green-950 shadow' : 'text-green-100 active:bg-green-800'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {tab === 'skins' ? <SkinsTab /> : <>
-        {/* 3-player toggle */}
-        <div className="mb-4 pb-3 border-b border-green-700">
-          <label className="flex items-center justify-between cursor-pointer">
-            <span className="font-semibold">3 players (Otros)</span>
-            <input
-              type="checkbox"
-              checked={threePlayerMode}
-              onChange={onToggleThreePlayer}
-              className="w-5 h-5 accent-yellow-500"
-            />
-          </label>
-        </div>
-
-        <button
-          onClick={onShowRanking}
-          className="w-full mb-4 py-2 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-950 rounded-lg font-bold flex items-center justify-center gap-2"
-        >
-          <span aria-hidden="true">🃏</span> Card order
-        </button>
-
-        <ShareApp />
-
-        <h2 className="text-lg font-bold mb-3 text-center">Add to Home Screen</h2>
-
-        {(isIOS || (!isIOS && !isAndroid)) && (
-          <div className="mb-3">
-            <p className="font-semibold text-yellow-400 mb-1">iPhone (Safari only):</p>
-            <ol className="text-sm space-y-1 text-green-100">
-              <li>1. Open in <strong>Safari</strong></li>
-              <li>2. Tap <strong>⋯</strong> (3 dots)</li>
-              <li>3. Tap <strong>Share</strong></li>
-              <li>4. Tap <strong>⋯</strong> (More)</li>
-              <li>5. Tap <strong>Add to Home Screen</strong></li>
-            </ol>
-          </div>
-        )}
-
-        {(isAndroid || (!isIOS && !isAndroid)) && (
-          <div className="mb-3">
-            <p className="font-semibold text-yellow-400 mb-1">Android (Chrome):</p>
-            <ol className="text-sm space-y-1 text-green-100">
-              <li>1. Tap menu <strong>⋮</strong></li>
-              <li>2. Tap <strong>Add to Home Screen</strong></li>
-            </ol>
-          </div>
-        )}
-        </>}
-
-        <button
-          onClick={onClose}
-          className="w-full mt-4 py-2 bg-green-700 hover:bg-green-600 active:bg-green-500 rounded-lg font-semibold"
-        >
-          Close
-        </button>
-      </div>
-    </div>
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.3 3.2h3.4l.5 2.4 1.7.9 2.3-.8 1.7 2.9-1.8 1.6v1.6l1.8 1.6-1.7 2.9-2.3-.8-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.8-1.7-2.9 1.8-1.6v-1.6L4.1 8.6l1.7-2.9 2.3.8 1.7-.9z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
   )
 }
 

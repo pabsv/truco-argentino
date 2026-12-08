@@ -7,8 +7,8 @@ import {
 import { MatchBox } from './MatchBox'
 
 // Settings tab: pick a ready made skin, or mix background, stick style and
-// stick colour by hand (any colour via the wheel), and switch the streak
-// celebrations on or off. Changes apply live.
+// stick colour by hand (any colour via the wheel). Changes apply live. The
+// streak switch lives on the main settings page.
 
 export function SkinsTab() {
   const skin = useSkin()
@@ -33,7 +33,7 @@ export function SkinsTab() {
       {/* Live preview: replays the draw-in whenever the style changes */}
       <div
         key={`${skin.background}-${skin.stick}`}
-        className="rounded-xl border border-green-700 bg-green-800 px-3 py-3 flex items-center justify-center gap-2"
+        className="sticky top-0 z-10 rounded-2xl bg-green-800 px-3 py-3 flex items-center justify-center gap-2 shadow-lg shadow-green-950/60"
         aria-label="Vista previa"
       >
         <MatchBox points={5} active stick={skin.stick} color={color} size={50} />
@@ -131,7 +131,7 @@ export function SkinsTab() {
         </div>
 
         <div className="flex items-baseline justify-between mt-3 mb-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-green-200">
+          <span className="px-1 text-xs font-bold uppercase tracking-wider text-green-300">
             {skin.stick === 'fosforo' ? 'Color de la cabeza' : 'Color'}
           </span>
           {skin.stickColors[skin.stick] && (
@@ -169,17 +169,6 @@ export function SkinsTab() {
         </div>
       </section>
 
-      <section>
-        <label className="flex items-center justify-between gap-3 cursor-pointer rounded-xl bg-green-800 border border-green-700 px-3 py-2.5">
-          <span>
-            <span className="block font-semibold">Rachas 🔥</span>
-            <span className="block text-xs text-green-200 leading-snug">
-              Carteles cuando un equipo encadena 3 o más puntos, y el 67 de la racha 6... 7
-            </span>
-          </span>
-          <Toggle checked={skin.streaks} onChange={v => { tap(); setSkin({ streaks: v }) }} label="Rachas" />
-        </label>
-      </section>
     </div>
   )
 }
@@ -217,7 +206,7 @@ function ColorWheel({ label, value, selected, onPick, onTap, children }: {
 function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
     <div className="flex items-baseline justify-between mb-2">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-yellow-400">{title}</h3>
+      <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-green-300">{title}</h3>
       {note && <span className="text-xs text-green-200">{note}</span>}
     </div>
   )
@@ -231,7 +220,7 @@ function Check() {
   )
 }
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <span className="relative flex-shrink-0">
       <input

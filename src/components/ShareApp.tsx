@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 
-const SHARE_TEXT = 'Truco scoreboard: open this link and add it to your home screen'
+const SHARE_TEXT = 'Anotador de truco: abrí el link y agregalo a tu pantalla de inicio'
 
 function QRCode({ value }: { value: string }) {
   const { size, path } = useMemo(() => {
@@ -22,10 +22,10 @@ function QRCode({ value }: { value: string }) {
   return (
     <svg
       viewBox={`${-pad} ${-pad} ${size + pad * 2} ${size + pad * 2}`}
-      className="w-40 h-40 rounded-lg bg-white"
+      className="w-56 h-56 max-w-full rounded-2xl bg-white shadow-lg"
       shapeRendering="crispEdges"
       role="img"
-      aria-label="QR code with the app link"
+      aria-label="Código QR con el link de la app"
     >
       <path d={path} fill="#14532d" />
     </svg>
@@ -61,29 +61,28 @@ export function ShareApp() {
   }
 
   return (
-    <div className="mb-4 pb-4 border-b border-green-700 flex flex-col items-center">
-      <h2 className="text-lg font-bold mb-1">Share the app</h2>
-      <p className="text-xs text-green-200 mb-3">Scan with a phone camera</p>
+    <div className="flex flex-col items-center text-center">
+      <p className="text-sm text-green-200 mb-4">Que lo escaneen con la cámara del teléfono</p>
       <QRCode value={url} />
-      <p className="mt-2 text-xs text-green-300 break-all text-center">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
-      <div className="mt-3 w-full flex gap-2">
+      <p className="mt-3 text-sm font-semibold text-green-100 break-all">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+      <div className="mt-6 w-full flex flex-col gap-2">
         {canShare && (
           <button
             onClick={share}
-            className="flex-1 py-2 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-950 rounded-lg font-semibold"
+            className="w-full py-3 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-950 rounded-xl font-bold transition active:scale-[0.98]"
           >
-            Share
+            Compartir
           </button>
         )}
         <button
           onClick={copy}
-          className={`flex-1 py-2 rounded-lg font-semibold transition-colors ${
+          className={`w-full py-3 rounded-xl font-bold transition active:scale-[0.98] ${
             canShare
-              ? 'bg-green-700 hover:bg-green-600 active:bg-green-500'
+              ? 'bg-green-800 hover:bg-green-700 active:bg-green-600'
               : 'bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-950'
           }`}
         >
-          {copied ? 'Copied ✓' : 'Copy link'}
+          {copied ? 'Copiado ✓' : 'Copiar link'}
         </button>
       </div>
     </div>

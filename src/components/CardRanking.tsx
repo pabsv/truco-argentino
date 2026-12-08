@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react'
 // rank. When the phone is held upright the sheet is rotated 90 degrees so it
 // always reads sideways; tap anywhere to close.
 
-type Suit = 'espada' | 'basto' | 'oro' | 'copa'
-type Card = { n: number; suit: Suit }
+export type Suit = 'espada' | 'basto' | 'oro' | 'copa'
+export type Card = { n: number; suit: Suit }
 
 const ALL_SUITS: Suit[] = ['espada', 'basto', 'oro', 'copa']
 const every = (n: number): Card[] => ALL_SUITS.map(suit => ({ n, suit }))
@@ -140,7 +140,7 @@ function Figure({ n, suit }: { n: number; suit: Suit }) {
   )
 }
 
-function PlayingCard({ card, top }: { card: Card; top: boolean }) {
+export function PlayingCard({ card, top }: { card: Card; top: boolean }) {
   const c = SUIT_COLOR[card.suit]
   const label = String(card.n)
   return (
