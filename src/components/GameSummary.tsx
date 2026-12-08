@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { teamColor } from '../lib/teamColors'
 import { addPoint, breakRun, type Runs } from '../lib/streaks'
 import { canvasToFile, renderShareCard, shareResult } from '../lib/shareCard'
+import { useT } from '../lib/i18n'
 
 // One entry per effective score change during the game; the full log lets the
 // summary reconstruct how the match unfolded (momentum, streaks, lead changes).
@@ -132,6 +133,7 @@ function ProgressChart({ teams, timeline, winner, comeback }: {
   winner: number
   comeback: SummaryStats['comeback']
 }) {
+  const t = useT()
   const W = 300
   const H = 180
   const padL = 16
@@ -161,7 +163,7 @@ function ProgressChart({ teams, timeline, winner, comeback }: {
 
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto overflow-visible" role="img" aria-label="Progresión de puntos">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto overflow-visible" role="img" aria-label={t.chartLabel}>
         <defs>
           <linearGradient id="win-area" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={winColor} stopOpacity={0.35} />
@@ -262,16 +264,16 @@ function ProgressChart({ teams, timeline, winner, comeback }: {
         ))}
       </svg>
       <div className="flex justify-center flex-wrap gap-x-3 gap-y-1 text-[0.65rem] text-green-200 mt-1.5">
-        {teams.map((t, i) => (
-          <span key={t.key} className="flex items-center gap-1 min-w-0">
+        {teams.map((team, i) => (
+          <span key={team.key} className="flex items-center gap-1 min-w-0">
             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: teamColor(i) }} />
-            <span className="truncate">{t.name}</span>
+            <span className="truncate">{team.name}</span>
           </span>
         ))}
         {flips.length > 0 && (
           <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full border border-white/70 flex-shrink-0" />
-            cambio de líder
+            {t.leadChange}
           </span>
         )}
       </div>
@@ -289,6 +291,7 @@ function StatCard({ label, value, color }: { label: string; value: string; color
 }
 
 export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClose }: GameSummaryProps) {
+  const t = useT()
   // Players often tap repeatedly to skip the win intro; ignore backdrop taps
   // for a moment so those extra taps don't close the summary right away
   const [openedAt] = useState(() => Date.now())
@@ -297,7 +300,7 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
   }
   // Stats that belong to a team take that team's colour (the same one its
   // line has in the chart) so everything about a team reads consistently
-  const winnerIndex = teams.findIndex(t => t.name === winnerName)
+  const winnerIndex = teams.findIndex(team => team.name === winnerName)
   const winnerColor = winnerIndex >= 0 ? teamColor(winnerIndex) : '#fbbf24'
   const timeline = useMemo(() => buildTimeline(teams, events), [teams, events])
   const stats = useMemo(
@@ -310,19 +313,19 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
   const statCards: { label: string; value: string; color?: string }[] = []
   const hasComeback = !!stats.comeback && stats.comeback.deficit >= 3
   if (stats.comeback && hasComeback) {
-    statCards.push({ label: '💪 Remontada', value: `de ${stats.comeback.deficit} abajo`, color: winnerColor })
+    statCards.push({ label: t.comeback, value: t.comebackValue(stats.comeback.deficit), color: winnerColor })
   }
-  if (stats.duration) statCards.push({ label: '⏱ Duración', value: stats.duration })
+  if (stats.duration) statCards.push({ label: t.duration, value: stats.duration })
   if (stats.bestRun) {
-    statCards.push({ label: '🔥 Mejor racha', value: `${teams[stats.bestRun.team].name} +${stats.bestRun.length}`, color: teamColor(stats.bestRun.team) })
+    statCards.push({ label: t.bestRun, value: `${teams[stats.bestRun.team].name} +${stats.bestRun.length}`, color: teamColor(stats.bestRun.team) })
   }
-  if (showChart) statCards.push({ label: '🔄 Cambios de líder', value: `${stats.leadChanges}` })
+  if (showChart) statCards.push({ label: t.leadChanges, value: `${stats.leadChanges}` })
   // A comeback already tells the biggest-lead story from the winner's side
   if (stats.maxLead && !hasComeback) {
-    statCards.push({ label: '📈 Máx. ventaja', value: `${teams[stats.maxLead.team].name} +${stats.maxLead.margin}`, color: teamColor(stats.maxLead.team) })
+    statCards.push({ label: t.maxLead, value: `${teams[stats.maxLead.team].name} +${stats.maxLead.margin}`, color: teamColor(stats.maxLead.team) })
   }
 
-  const headline = `¡${winnerName} ${teams.find(t => t.name === winnerName)?.players.length === 1 ? 'gana' : 'ganan'}!`
+  const headline = t.wins(winnerName)
 
   // Build the story image as soon as the summary opens: iOS only opens the
   // share sheet straight from a tap, so the file must be ready by then
@@ -332,7 +335,7 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
   useEffect(() => {
     let live = true
     const canvas = renderShareCard({
-      teams: teams.map(t => ({ name: t.name, score: t.score })),
+      teams: teams.map(team => ({ name: team.name, score: team.score })),
       winner: winnerIndex,
       headline,
       taunt,
@@ -351,11 +354,11 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
 
   const share = async () => {
     if (!shareFile) return
-    const score = teams.map(t => t.score).join(' a ')
-    const text = `${headline} ${score} al truco 🏆 ${window.location.origin}`
+    const score = teams.map(team => team.score).join(t.scoreJoin)
+    const text = t.shareText(headline, score, window.location.origin)
     const result = await shareResult(shareFile, text)
     if (result === 'downloaded') {
-      setShareNote('Imagen guardada')
+      setShareNote(t.imageSaved)
       setTimeout(() => setShareNote(null), 2000)
     }
   }
@@ -374,12 +377,12 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
 
         {/* Final score */}
         <div className="flex justify-center items-center gap-3 mb-3">
-          {teams.map((t, i) => (
-            <div key={t.key} className="flex items-center gap-3">
+          {teams.map((team, i) => (
+            <div key={team.key} className="flex items-center gap-3">
               {i > 0 && <span className="text-green-400 text-sm">—</span>}
               <div className="text-center min-w-0">
-                <p className={`text-2xl font-black ${t.name === winnerName ? '' : 'opacity-60'}`} style={{ color: teamColor(i) }}>{t.score}</p>
-                <p className="text-[0.65rem] truncate max-w-[5rem]" style={{ color: teamColor(i) }}>{t.name}</p>
+                <p className={`text-2xl font-black ${team.name === winnerName ? '' : 'opacity-60'}`} style={{ color: teamColor(i) }}>{team.score}</p>
+                <p className="text-[0.65rem] truncate max-w-[5rem]" style={{ color: teamColor(i) }}>{team.name}</p>
               </div>
             </div>
           ))}
@@ -388,7 +391,7 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
         {/* Score progression: each team's climb to 30 */}
         {showChart && (
           <div className="mb-3 bg-green-950/60 rounded-lg p-2.5 border border-green-800">
-            <h3 className="text-xs font-semibold text-green-300 mb-1.5">Cómo fue la partida</h3>
+            <h3 className="text-xs font-semibold text-green-300 mb-1.5">{t.howItWent}</h3>
             <ProgressChart teams={teams} timeline={timeline} winner={winnerIndex} comeback={stats.comeback} />
           </div>
         )}
@@ -407,19 +410,19 @@ export function GameSummary({ teams, events, winnerName, taunt, onNewGame, onClo
           disabled={!shareFile}
           className="w-full mb-2 py-2.5 bg-green-700 hover:bg-green-600 active:bg-green-500 disabled:opacity-50 rounded-lg font-bold transition active:scale-[0.98]"
         >
-          {shareNote ?? '📤 Compartir resultado'}
+          {shareNote ?? t.shareResult}
         </button>
         <button
           onClick={onNewGame}
           className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-900 rounded-lg font-bold transition active:scale-[0.98]"
         >
-          Nueva Partida
+          {t.newGame}
         </button>
         <button
           onClick={onClose}
           className="w-full mt-2 py-2 bg-green-700 hover:bg-green-600 active:bg-green-500 rounded-lg font-semibold text-sm"
         >
-          Corregir puntos
+          {t.fixScores}
         </button>
       </div>
     </div>

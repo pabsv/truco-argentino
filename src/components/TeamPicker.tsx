@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '../lib/i18n'
 
 interface TeamPickerProps {
   defaultName: string
@@ -10,9 +11,10 @@ interface TeamPickerProps {
 }
 
 export function TeamPicker({ defaultName, currentName, players, onPlayersChange, onApply, onClose }: TeamPickerProps) {
-  // Pre-select saved players already in the current team name ("Pablo y Juan")
+  const t = useT()
+  // Pre-select saved players already in the current team name ("Pablo y Juan", "Pablo & Juan")
   const [selected, setSelected] = useState<string[]>(() => {
-    const parts = currentName.split(/\s+y\s+/)
+    const parts = currentName.split(/\s+(?:y|&)\s+/)
     return parts.filter(p => players.includes(p))
   })
   const [name, setName] = useState(currentName === defaultName ? '' : currentName)
@@ -21,7 +23,7 @@ export function TeamPicker({ defaultName, currentName, players, onPlayersChange,
 
   const selectPlayers = (next: string[]) => {
     setSelected(next)
-    setName(next.join(' y '))
+    setName(next.join(t.and))
   }
 
   const togglePlayer = (player: string) => {
@@ -58,20 +60,20 @@ export function TeamPicker({ defaultName, currentName, players, onPlayersChange,
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-bold">¿Quién juega?</h2>
+          <h2 className="text-lg font-bold">{t.whoPlays}</h2>
           {players.length > 0 && (
             <button
               onClick={() => setEditing(prev => !prev)}
               className={`px-2 py-1 text-xs rounded-lg border ${editing ? 'bg-yellow-500 text-green-900 border-yellow-400 font-semibold' : 'bg-green-700 border-green-600'}`}
             >
-              {editing ? 'Listo' : 'Editar'}
+              {editing ? t.done : t.edit}
             </button>
           )}
         </div>
 
         {players.length === 0 && (
           <p className="text-sm text-green-200 mb-3">
-            Todavía no hay jugadores guardados. Agregá a tus amigos abajo y quedan guardados en este teléfono.
+            {t.noPlayersYet}
           </p>
         )}
 
@@ -103,7 +105,7 @@ export function TeamPicker({ defaultName, currentName, players, onPlayersChange,
             value={newPlayer}
             onChange={e => setNewPlayer(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') addNewPlayer() }}
-            placeholder="Nuevo jugador"
+            placeholder={t.newPlayer}
             maxLength={12}
             autoCapitalize="words"
             className="flex-1 min-w-0 px-3 py-1.5 text-sm bg-green-800 border border-green-600 rounded-lg outline-none focus:border-yellow-500"
@@ -113,12 +115,12 @@ export function TeamPicker({ defaultName, currentName, players, onPlayersChange,
             disabled={newPlayer.trim() === ''}
             className="px-3 py-1.5 bg-green-700 hover:bg-green-600 active:bg-green-500 rounded-lg text-sm font-semibold flex-shrink-0 disabled:opacity-40"
           >
-            + Guardar
+            {t.savePlayer}
           </button>
         </div>
 
         {/* Team name: filled from the chips, still free to type */}
-        <label className="block text-xs text-green-300 mb-1">Nombre del equipo</label>
+        <label className="block text-xs text-green-300 mb-1">{t.teamName}</label>
         <input
           value={name}
           onChange={e => setName(e.target.value)}
@@ -133,7 +135,7 @@ export function TeamPicker({ defaultName, currentName, players, onPlayersChange,
           onClick={apply}
           className="w-full py-2.5 bg-yellow-500 text-green-900 hover:bg-yellow-400 active:bg-yellow-300 rounded-lg font-bold transition active:scale-[0.98]"
         >
-          Listo
+          {t.done}
         </button>
       </div>
     </div>

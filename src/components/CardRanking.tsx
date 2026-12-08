@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useT } from '../lib/i18n'
 
 // Truco card ranking, best to worst, drawn as a full screen landscape sheet in
 // the style of a Spanish deck: one column per rank, holding every card of that
@@ -142,6 +143,7 @@ function Figure({ n, suit }: { n: number; suit: Suit }) {
 
 export function PlayingCard({ card, top }: { card: Card; top: boolean }) {
   const c = SUIT_COLOR[card.suit]
+  const t = useT()
   const label = String(card.n)
   return (
     <svg
@@ -152,7 +154,7 @@ export function PlayingCard({ card, top }: { card: Card; top: boolean }) {
         flexShrink: 0,
         filter: top ? 'drop-shadow(0 0 0.35rem rgba(250, 204, 21, 0.8))' : 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.45))',
       }}
-      aria-label={`${card.n} de ${card.suit}`}
+      aria-label={t.cardLabel(card.n, t.suits[card.suit])}
     >
       <rect x="0.6" y="0.6" width="58.8" height="88.8" rx="5" fill="#fffdf6" stroke={top ? '#eab308' : '#d6d3d1'} strokeWidth={top ? 1.6 : 1} />
       {/* Inner frame line in the suit colour */}
@@ -184,6 +186,7 @@ function usePortrait() {
 
 export function CardRanking({ onClose }: { onClose: () => void }) {
   const portrait = usePortrait()
+  const t = useT()
 
   // Upright phone: lay a landscape sized box over the screen and turn it
   // 90 degrees clockwise, so the sheet reads once the phone is turned sideways
@@ -192,7 +195,7 @@ export function CardRanking({ onClose }: { onClose: () => void }) {
     : { position: 'absolute', inset: 0 }
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-[60] bg-green-950" onClick={onClose} role="dialog" aria-label="Card order">
+    <div className="modal-backdrop fixed inset-0 z-[60] bg-green-950" onClick={onClose} role="dialog" aria-label={t.cardOrder}>
       <div
         style={{
           ...stageStyle,

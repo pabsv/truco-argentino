@@ -4,6 +4,7 @@
 // by reading the --color-green-* variables the skins override.
 
 import { teamColor } from './teamColors'
+import { strings } from './i18n'
 
 export interface ShareTeam {
   name: string
@@ -163,6 +164,7 @@ export function renderShareCard(input: ShareCardInput): HTMLCanvasElement {
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')!
+  const t = strings()
 
   const c950 = themeColor(ctx, 950, '#052e16')
   const c900 = themeColor(ctx, 900, '#14532d')
@@ -222,14 +224,14 @@ export function renderShareCard(input: ShareCardInput): HTMLCanvasElement {
   // Final score: one column per team
   const cols = input.teams.length
   const colW = 960 / cols
-  input.teams.forEach((t, i) => {
+  input.teams.forEach((team, i) => {
     const cx = 60 + colW * (i + 0.5)
     ctx.globalAlpha = i === input.winner ? 1 : 0.65
     ctx.fillStyle = teamColor(i)
     ctx.font = font(cols > 2 ? 160 : 190, 900)
-    ctx.fillText(String(t.score), cx, y + 185)
+    ctx.fillText(String(team.score), cx, y + 185)
     ctx.font = font(40, 700)
-    ctx.fillText(ellipsize(ctx, t.name, colW - 40), cx, y + 238)
+    ctx.fillText(ellipsize(ctx, team.name, colW - 40), cx, y + 238)
     ctx.globalAlpha = 1
   })
   y += 270
@@ -245,7 +247,7 @@ export function renderShareCard(input: ShareCardInput): HTMLCanvasElement {
     ctx.textAlign = 'left'
     ctx.font = font(32, 700)
     ctx.fillStyle = c300
-    ctx.fillText('Cómo fue la partida', 100, y + 58)
+    ctx.fillText(t.howItWent, 100, y + 58)
     drawChart(ctx, 100, y + 84, 880, boxH - 110, input.timeline, input.winner, c300)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
@@ -274,11 +276,11 @@ export function renderShareCard(input: ShareCardInput): HTMLCanvasElement {
   ctx.textAlign = 'center'
   ctx.font = font(32, 600)
   ctx.fillStyle = c200
-  const date = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = new Date().toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric' })
   ctx.fillText(date, W / 2, H - 250)
   ctx.font = font(36, 800)
   ctx.fillStyle = '#fbbf24'
-  ctx.fillText(`Anotá tus partidas en ${window.location.host}`, W / 2, H - 198)
+  ctx.fillText(t.shareFooter(window.location.host), W / 2, H - 198)
 
   return canvas
 }
@@ -286,7 +288,7 @@ export function renderShareCard(input: ShareCardInput): HTMLCanvasElement {
 export function canvasToFile(canvas: HTMLCanvasElement): Promise<File | null> {
   return new Promise(resolve => {
     canvas.toBlob(blob => {
-      resolve(blob ? new File([blob], 'truco-resultado.png', { type: 'image/png' }) : null)
+      resolve(blob ? new File([blob], strings().shareFileName, { type: 'image/png' }) : null)
     }, 'image/png')
   })
 }

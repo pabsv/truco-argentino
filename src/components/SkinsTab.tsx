@@ -5,6 +5,7 @@ import {
   type StickId,
 } from '../lib/skins'
 import { MatchBox } from './MatchBox'
+import { skinName, useT } from '../lib/i18n'
 
 // Settings tab: pick a ready made skin, or mix background, stick style and
 // stick colour by hand (any colour via the wheel). Changes apply live. The
@@ -12,6 +13,7 @@ import { MatchBox } from './MatchBox'
 
 export function SkinsTab() {
   const skin = useSkin()
+  const t = useT()
   const activePreset = presetFor(skin)
   const tap = () => navigator.vibrate?.(8)
   const color = stickColor(skin)
@@ -34,7 +36,7 @@ export function SkinsTab() {
       <div
         key={`${skin.background}-${skin.stick}`}
         className="sticky top-0 z-10 rounded-2xl bg-green-800 px-3 py-3 flex items-center justify-center gap-2 shadow-lg shadow-green-950/60"
-        aria-label="Vista previa"
+        aria-label={t.preview}
       >
         <MatchBox points={5} active stick={skin.stick} color={color} size={50} />
         <MatchBox points={5} active stick={skin.stick} color={color} size={50} />
@@ -43,7 +45,7 @@ export function SkinsTab() {
       </div>
 
       <section>
-        <SectionTitle title="Skins" note={activePreset ? activePreset.name : 'A medida'} />
+        <SectionTitle title="Skins" note={activePreset ? skinName(t, activePreset) : t.custom} />
         <div className="grid grid-cols-3 gap-2">
           {PRESETS.map(p => {
             const bg = BACKGROUNDS.find(b => b.id === p.background)!
@@ -66,7 +68,7 @@ export function SkinsTab() {
               >
                 <MatchBox points={5} active stick={p.stick} color={stickColor(skin, p.stick)} size={38} />
                 <span className="text-[11px] font-bold leading-tight text-white whitespace-nowrap">
-                  {p.emoji} {p.name}
+                  {p.emoji} {skinName(t, p)}
                 </span>
                 {selected && <Check />}
               </button>
@@ -76,7 +78,7 @@ export function SkinsTab() {
       </section>
 
       <section>
-        <SectionTitle title="Fondo" note={backgroundFor(skin).name} />
+        <SectionTitle title={t.background} note={skinName(t, backgroundFor(skin))} />
         <div className="grid grid-cols-8 gap-2 px-0.5">
           {BACKGROUNDS.map(b => {
             const selected = skin.background === b.id
@@ -84,7 +86,7 @@ export function SkinsTab() {
               <button
                 key={b.id}
                 onClick={() => { tap(); setSkin({ background: b.id }) }}
-                aria-label={b.name}
+                aria-label={skinName(t, b)}
                 aria-pressed={selected}
                 className={`w-full aspect-square rounded-full transition active:scale-90 ${
                   selected ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-green-900' : 'ring-1 ring-white/25'
@@ -95,7 +97,7 @@ export function SkinsTab() {
           })}
           {/* Any colour: tap selects the last pick, the wheel changes it */}
           <ColorWheel
-            label="Fondo a elección"
+            label={t.customBackground}
             value={skin.customBg}
             selected={customSelected}
             onPick={c => setSkin({ background: 'custom', customBg: c })}
@@ -107,7 +109,7 @@ export function SkinsTab() {
       </section>
 
       <section>
-        <SectionTitle title="Palitos" />
+        <SectionTitle title={t.sticks} />
         <div className="grid grid-cols-2 gap-2">
           {STICKS.map(s => {
             const selected = skin.stick === s.id
@@ -122,8 +124,8 @@ export function SkinsTab() {
               >
                 <MatchBox points={5} active stick={s.id} color={stickColor(skin, s.id)} size={34} />
                 <span className="min-w-0">
-                  <span className="block text-sm font-bold leading-tight">{s.name}</span>
-                  <span className="block text-[10px] leading-tight text-green-200">{s.hint}</span>
+                  <span className="block text-sm font-bold leading-tight">{skinName(t, s)}</span>
+                  <span className="block text-[10px] leading-tight text-green-200">{t.stickHints[s.id] ?? s.hint}</span>
                 </span>
               </button>
             )
@@ -132,11 +134,11 @@ export function SkinsTab() {
 
         <div className="flex items-baseline justify-between mt-3 mb-2">
           <span className="px-1 text-xs font-bold uppercase tracking-wider text-green-300">
-            {skin.stick === 'fosforo' ? 'Color de la cabeza' : 'Color'}
+            {skin.stick === 'fosforo' ? t.headColor : t.color}
           </span>
           {skin.stickColors[skin.stick] && (
             <button onClick={() => { tap(); pickColor(ownColor) }} className="text-xs text-green-200 underline underline-offset-2">
-              Original
+              {t.original}
             </button>
           )}
         </div>
@@ -147,7 +149,7 @@ export function SkinsTab() {
               <button
                 key={c}
                 onClick={() => { tap(); pickColor(c) }}
-                aria-label={c === ownColor ? 'Color original' : c}
+                aria-label={c === ownColor ? t.originalColor : c}
                 aria-pressed={selected}
                 className={`w-full aspect-square rounded-full transition active:scale-90 ${
                   selected ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-green-900' : 'ring-1 ring-white/25'
@@ -157,7 +159,7 @@ export function SkinsTab() {
             )
           })}
           <ColorWheel
-            label="Color a elección"
+            label={t.customColor}
             value={color}
             selected={!palette.includes(color)}
             onPick={pickColor}

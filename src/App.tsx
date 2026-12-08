@@ -9,12 +9,11 @@ import { Settings } from './components/Settings'
 import { TeamPicker } from './components/TeamPicker'
 import { loadPlayers, savePlayers } from './lib/players'
 import { addPoint, breakRun, type Runs } from './lib/streaks'
+import { localizeTeamName, useT, type TeamKey } from './lib/i18n'
 
 const WINNING_SCORE = 30
 // Score at which the buenas boxes light up
 const BUENAS_SCORE = 15
-
-type TeamKey = 'nosotros' | 'ellos' | 'otros'
 
 function loadEvents(): ScoreEvent[] {
   try {
@@ -43,18 +42,9 @@ function loadSnapshot(): GameSnapshot | null {
   }
 }
 
-// Friendly trash talk for the losing team, 90s bowling-alley style
-const TAUNTS = [
-  'a lavar los platos 🧽',
-  'paga el asado 🍖',
-  'paga las birras 🍺',
-  'a practicar al solitario 🃏',
-  'qué baile te pegaron 💃',
-  'mejor jugá a la escoba 🧹',
-  'ni con el ancho te salvás 😂',
-]
 
 function App() {
+  const t = useT()
   const [nosotros, setNosotros] = useState(() => {
     const saved = localStorage.getItem('truco-nosotros')
     return saved ? parseInt(saved, 10) : 0
@@ -70,9 +60,19 @@ function App() {
   const [threePlayerMode, setThreePlayerMode] = useState(() => {
     return localStorage.getItem('truco-three-player') === 'true'
   })
-  const [nosotrosName, setNosotrosName] = useState(() => localStorage.getItem('truco-nosotros-name') || 'Nosotros')
-  const [ellosName, setEllosName] = useState(() => localStorage.getItem('truco-ellos-name') || 'Ellos')
-  const [otrosName, setOtrosName] = useState(() => localStorage.getItem('truco-otros-name') || 'Otros')
+  // Default names follow the language (Settings > Idioma); typed ones stay
+  const [nosotrosName, setNosotrosName] = useState(() => localizeTeamName(localStorage.getItem('truco-nosotros-name') || t.teams.nosotros, t))
+  const [ellosName, setEllosName] = useState(() => localizeTeamName(localStorage.getItem('truco-ellos-name') || t.teams.ellos, t))
+  const [otrosName, setOtrosName] = useState(() => localizeTeamName(localStorage.getItem('truco-otros-name') || t.teams.otros, t))
+  // Switching language renames default teams on the spot (adjusted during
+  // render, as React recommends over an effect)
+  const [namesLang, setNamesLang] = useState(t)
+  if (namesLang !== t) {
+    setNamesLang(t)
+    setNosotrosName(n => localizeTeamName(n, t))
+    setEllosName(n => localizeTeamName(n, t))
+    setOtrosName(n => localizeTeamName(n, t))
+  }
   const [savedPlayers, setSavedPlayers] = useState<string[]>(loadPlayers)
   const [pickerTeam, setPickerTeam] = useState<TeamKey | null>(null)
   const [showInfo, setShowInfo] = useState(false)
@@ -175,7 +175,8 @@ function App() {
   // The big celebration can be dismissed (e.g. to correct a mis-tap);
   // we remember who it was dismissed for so it doesn't reappear mid-correction
   const [celebrationDismissedFor, setCelebrationDismissedFor] = useState<string | null>(null)
-  const [taunt, setTaunt] = useState(TAUNTS[0])
+  // Index into t.taunts, so the line follows a language switch
+  const [taunt, setTaunt] = useState(0)
 
   // Stable so the intro's auto-advance timer isn't restarted on every render
   const finishCelebration = useCallback(() => {
@@ -207,7 +208,7 @@ function App() {
 
     const current = team === 'nosotros' ? nosotros : team === 'ellos' ? ellos : otros
     if (delta > 0 && current < WINNING_SCORE && current + delta >= WINNING_SCORE) {
-      setTaunt(TAUNTS[Math.floor(Math.random() * TAUNTS.length)])
+      setTaunt(Math.floor(Math.random() * t.taunts.length))
       if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 250])
     }
     if (delta > 0 && current < BUENAS_SCORE && current + delta >= BUENAS_SCORE) {
@@ -308,20 +309,20 @@ function App() {
       <header className="bg-green-900 px-3 border-b border-green-700 flex-shrink-0 flex items-center justify-between" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}>
         <button
           onClick={() => setShowRanking(true)}
-          aria-label="Orden de las cartas"
-          title="Orden de las cartas"
+          aria-label={t.cardOrder}
+          title={t.cardOrder}
           className="w-9 h-9 rounded-full bg-green-700 border border-green-600 active:bg-green-600 flex items-center justify-center flex-shrink-0"
         >
           <CardsIcon />
         </button>
         <div className="flex items-center gap-2 py-1">
-          <img src="/anchobasto.jpg" alt="Ancho de Basto" className="h-8 w-auto rounded" />
+          <img src="/anchobasto.jpg" alt={t.logoAlt} className="h-8 w-auto rounded" />
           <h1 className="text-lg font-bold tracking-wide">Truco</h1>
         </div>
         <button
           onClick={() => setShowInfo(true)}
-          aria-label="Ajustes"
-          title="Ajustes"
+          aria-label={t.settings}
+          title={t.settings}
           className="w-9 h-9 rounded-full bg-green-700 border border-green-600 active:bg-green-600 flex items-center justify-center flex-shrink-0"
         >
           <GearIcon />
@@ -347,7 +348,7 @@ function App() {
               score={nosotros}
               onIncrement={() => updateScore('nosotros', 1)}
               onDecrement={() => updateScore('nosotros', -1)}
-              swapTargets={threePlayerMode ? [{ label: '→', onSwap: () => swapSides('nosotros', 'ellos') }] : [{ label: '⇄ Cambiar de lado', onSwap: () => swapSides('nosotros', 'ellos') }]}
+              swapTargets={threePlayerMode ? [{ label: '→', onSwap: () => swapSides('nosotros', 'ellos') }] : [{ label: t.switchSides, onSwap: () => swapSides('nosotros', 'ellos') }]}
               compact={threePlayerMode}
               streak={(skin.streaks && streaks.nosotros) || null}
               color={teamColor(0)}
@@ -363,7 +364,7 @@ function App() {
               score={ellos}
               onIncrement={() => updateScore('ellos', 1)}
               onDecrement={() => updateScore('ellos', -1)}
-              swapTargets={threePlayerMode ? [{ label: '←', onSwap: () => swapSides('ellos', 'nosotros') }, { label: '→', onSwap: () => swapSides('ellos', 'otros') }] : [{ label: '⇄ Cambiar de lado', onSwap: () => swapSides('ellos', 'nosotros') }]}
+              swapTargets={threePlayerMode ? [{ label: '←', onSwap: () => swapSides('ellos', 'nosotros') }, { label: '→', onSwap: () => swapSides('ellos', 'otros') }] : [{ label: t.switchSides, onSwap: () => swapSides('ellos', 'nosotros') }]}
               compact={threePlayerMode}
               streak={(skin.streaks && streaks.ellos) || null}
               color={teamColor(1)}
@@ -398,11 +399,11 @@ function App() {
                 onClick={restoreGame}
                 className="flex-1 py-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-green-900 rounded-lg font-semibold transition active:scale-[0.98]"
               >
-                ↩ Volver a la partida ({[snapshot.scores.nosotros, snapshot.scores.ellos, ...(snapshot.threePlayerMode ? [snapshot.scores.otros] : [])].join(' – ')})
+                {t.backToGame} ({[snapshot.scores.nosotros, snapshot.scores.ellos, ...(snapshot.threePlayerMode ? [snapshot.scores.otros] : [])].join(' – ')})
               </button>
               <button
                 onClick={() => setSnapshot(null)}
-                aria-label="Descartar partida anterior"
+                aria-label={t.discardLastGame}
                 className="w-11 rounded-lg bg-green-700 hover:bg-green-600 active:bg-green-500 font-bold transition flex-shrink-0"
               >
                 ✕
@@ -413,7 +414,7 @@ function App() {
             onClick={resetGame}
             className="w-full py-2.5 bg-green-700 hover:bg-green-600 active:bg-green-500 rounded-lg font-semibold transition active:scale-[0.98]"
           >
-            Nueva Partida
+            {t.newGame}
           </button>
         </div>
       </main>
@@ -452,7 +453,7 @@ function App() {
             teams={teams}
             events={events}
             winnerName={winner}
-            taunt={loser ? `¡${loser}, ${taunt}!` : null}
+            taunt={loser ? t.taunt(loser, t.taunts[taunt % t.taunts.length]) : null}
             onNewGame={resetGame}
             onClose={() => setSummaryDismissed(true)}
           />
@@ -469,8 +470,8 @@ function App() {
               className="winner-banner w-full bg-yellow-500 text-green-900 rounded-lg px-4 py-2 text-center font-bold shadow-lg flex items-center justify-center gap-2"
             >
               <span className="trophy">🏆</span>
-              <span>¡{winner} {winnerTeam && winnerTeam.players.length === 1 ? 'gana' : 'ganan'}!</span>
-              <span className="text-xs font-semibold opacity-70">Ver resumen</span>
+              <span>{t.wins(winner)}</span>
+              <span className="text-xs font-semibold opacity-70">{t.seeSummary}</span>
             </button>
           </div>
         </>
@@ -479,7 +480,7 @@ function App() {
       {/* Team picker: saved players + free typing */}
       {pickerTeam && (
         <TeamPicker
-          defaultName={{ nosotros: 'Nosotros', ellos: 'Ellos', otros: 'Otros' }[pickerTeam]}
+          defaultName={t.teams[pickerTeam]}
           currentName={{ nosotros: nosotrosName, ellos: ellosName, otros: otrosName }[pickerTeam]}
           players={savedPlayers}
           onPlayersChange={next => { setSavedPlayers(next); savePlayers(next) }}
@@ -525,6 +526,7 @@ interface ScorePanelProps {
 const HOLD_MS = 550
 
 function ScorePanel({ score, onIncrement, onDecrement, swapTargets = [], compact = false, streak = null, color }: ScorePanelProps) {
+  const t = useT()
   const [swapOpen, setSwapOpen] = useState(false)
   const holdRef = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null)
 
@@ -589,19 +591,19 @@ function ScorePanel({ score, onIncrement, onDecrement, swapTargets = [], compact
           className="modal-backdrop absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-green-950/80 rounded-lg"
           onClick={() => setSwapOpen(false)}
         >
-          <p className="text-sm font-semibold text-green-100">Mover al otro lado</p>
+          <p className="text-sm font-semibold text-green-100">{t.moveToOtherSide}</p>
           <div className="flex gap-2">
-            {swapTargets.map(t => (
+            {swapTargets.map(target => (
               <button
-                key={t.label}
-                onClick={e => { e.stopPropagation(); setSwapOpen(false); t.onSwap() }}
+                key={target.label}
+                onClick={e => { e.stopPropagation(); setSwapOpen(false); target.onSwap() }}
                 className="px-4 py-3 min-w-14 text-lg font-bold rounded-xl bg-yellow-500 active:bg-yellow-300 text-green-950 shadow-lg transition active:scale-95"
               >
-                {t.label}
+                {target.label}
               </button>
             ))}
           </div>
-          <span className="text-xs text-green-200/70">Tocá afuera para cancelar</span>
+          <span className="text-xs text-green-200/70">{t.tapOutsideToCancel}</span>
         </div>
       )}
 
@@ -629,14 +631,15 @@ function ScorePanel({ score, onIncrement, onDecrement, swapTargets = [], compact
 function StreakBadge({ count, color }: { count: number; color: string }) {
   // Escalating celebrations: a team on a constant run keeps unlocking new sets.
   // 6 builds the suspense, 7 completes the prophecy (and drops the 67 chip on the board).
+  const s = useT().streak
   const label =
-    count >= 15 ? '👑 ¡Leyenda!' :
-    count >= 12 ? '⚡ ¡Imparables!' :
-    count >= 9 ? '🌪️ ¡Huracán!' :
-    count >= 8 ? '🚀 ¡Qué paliza!' :
-    count === 7 ? '🫴 ¡SEIS SIETE! 🫴' :
-    count === 6 ? '6️⃣… ¿y? 👀' :
-    count >= 5 ? '💥 ¡Vamooo!' :
+    count >= 15 ? s.legend :
+    count >= 12 ? s.unstoppable :
+    count >= 9 ? s.hurricane :
+    count >= 8 ? s.beating :
+    count === 7 ? s.sixSeven :
+    count === 6 ? s.six :
+    count >= 5 ? s.letsGo :
     count >= 4 ? '🔥🔥' : '🔥'
 
   return (
@@ -668,6 +671,7 @@ function SixSevenChip() {
 // as the ancients foretold. Purely decorative: taps pass through, and it
 // dismisses itself before anyone can ask what it means. (Nobody knows.)
 function SixSevenTakeover({ teamName, color }: { teamName: string; color: string }) {
+  const t = useT()
   // Vibrating here (post-render) so the tap's own vibrate(10) doesn't stomp it
   useEffect(() => {
     if (navigator.vibrate) navigator.vibrate([67, 67, 67, 67, 67, 67, 67])
@@ -676,7 +680,7 @@ function SixSevenTakeover({ teamName, color }: { teamName: string; color: string
   return (
     <div className="six-seven-overlay pointer-events-none fixed inset-0 z-[45] bg-black/90 flex flex-col items-center justify-center gap-2 px-4" aria-hidden="true">
       <div className="retro-blink text-yellow-400 text-xs font-bold tracking-[0.3em] whitespace-nowrap">
-        ★ RACHA DE ★
+        {t.sixSevenStreakOf}
       </div>
 
       {/* The digits do the alternating palms-up bob, hands included */}
@@ -692,13 +696,13 @@ function SixSevenTakeover({ teamName, color }: { teamName: string; color: string
       </div>
 
       <div className="winner-slam text-3xl font-black text-white text-center whitespace-nowrap">
-        ¡¡SEIS SIETEEEEE!!
+        {t.sixSevenShout}
       </div>
       <p className="text-green-200 text-sm font-semibold text-center">
-        ¿Es mucho? ¿Es poco? Sí. 🤷
+        {t.sixSevenShrug}
       </p>
       <p className="text-sm font-bold text-center truncate max-w-full" style={{ color }}>
-        {teamName} anda pesando melones 🍈🍈
+        {t.sixSevenMelons(teamName)}
       </p>
     </div>
   )
@@ -715,6 +719,7 @@ interface LightningStrikeProps {
 }
 
 function LightningStrike({ position, teamCount, teamName, color }: LightningStrikeProps) {
+  const t = useT()
   // Vibrating here (post-render) so the tap's own vibrate(10) doesn't stomp it
   useEffect(() => {
     if (navigator.vibrate) navigator.vibrate([40, 50, 40, 50, 300])
@@ -751,10 +756,10 @@ function LightningStrike({ position, teamCount, teamName, color }: LightningStri
 
         <div className="absolute inset-x-3 bottom-[18%] flex flex-col items-center gap-1 bg-green-950/80 rounded-2xl px-3 py-2 shadow-lg">
           <div className="winner-slam text-3xl font-black text-white text-center whitespace-nowrap" style={{ textShadow: '3px 3px 0 #ca8a04, 0 0 24px #fde047' }}>
-            ⚡ ¡A LAS BUENAS! ⚡
+            {t.buenasShout}
           </div>
           <p className="text-lg font-bold text-center truncate max-w-full drop-shadow" style={{ color }}>
-            {teamName} ya está en las buenas
+            {t.buenasTeam(teamName)}
           </p>
         </div>
       </div>
@@ -847,6 +852,7 @@ const CELEBRATION_MS = 2800
 
 // Short bowling-alley intro; a tap anywhere skips straight to the summary
 function WinCelebration({ winner, onDone }: WinCelebrationProps) {
+  const t = useT()
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const id = setTimeout(onDone, reduced ? 1200 : CELEBRATION_MS)
@@ -861,7 +867,7 @@ function WinCelebration({ winner, onDone }: WinCelebrationProps) {
       <Confetti zClass="z-[60]" />
 
       <div className="retro-blink text-yellow-400 text-sm font-bold tracking-[0.3em] whitespace-nowrap">
-        ★ ★ ★ ¡GANADOR! ★ ★ ★
+        {t.winner}
       </div>
       <div className="winner-slam text-4xl font-black text-white text-center truncate max-w-full">
         {winner}
@@ -876,10 +882,10 @@ function WinCelebration({ winner, onDone }: WinCelebrationProps) {
           </div>
         ))}
         <div className="bowling-ball" />
-        <div className="strike-text">¡STRIKE!</div>
+        <div className="strike-text">{t.strike}</div>
       </div>
 
-      <p className="tap-hint text-green-300/70 text-xs mt-4">toca para continuar</p>
+      <p className="tap-hint text-green-300/70 text-xs mt-4">{t.tapToContinue}</p>
     </div>
   )
 }
