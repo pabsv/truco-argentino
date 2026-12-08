@@ -121,6 +121,13 @@ export function Settings({ onClose, threePlayerMode, onToggleThreePlayer }: Sett
                   checked={skin.streaks}
                   onChange={v => { tap(); setSkin({ streaks: v }) }}
                 />
+                <ToggleRow
+                  icon="🫴"
+                  title="67 loco"
+                  hint="Pantalla completa al encadenar 7 puntos"
+                  checked={skin.crazy67}
+                  onChange={v => { tap(); setSkin({ crazy67: v }) }}
+                />
               </Group>
 
               <Group title="Apariencia">

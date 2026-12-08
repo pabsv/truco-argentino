@@ -118,6 +118,32 @@ input {
   50% { transform: translateY(-2px); }
 }
 
+/* Crazy 67 takeover (Settings > 67 loco): flash in, hold the moment, fade
+   before anyone can ask what it meant */
+.six-seven-overlay {
+  animation: six-seven-overlay 3.2s ease-out forwards;
+}
+
+/* Each digit bobs like a palm weighing an invisible melon; the second one
+   runs in counter-phase, as the gesture demands */
+.six-seven-digit {
+  animation: six-seven-bob 0.6s ease-in-out infinite;
+}
+
+.six-seven-digit-alt {
+  animation-delay: -0.3s;
+}
+
+@keyframes six-seven-bob {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-18px) rotate(5deg); }
+}
+
+/* The screen itself can barely contain the numbers */
+.six-seven-shake {
+  animation: six-seven-shake 0.35s linear 3;
+}
+
 /* --- Lightning strike on reaching las buenas --- */
 
 /* Flash in, hold, fade out */
@@ -549,6 +575,8 @@ input {
   .chart-pop,
   .six-seven-chip,
   .six-seven-bounce,
+  .six-seven-digit,
+  .six-seven-shake,
   .six-seven-hand,
   .lightning-shake,
   .lightning-impact,

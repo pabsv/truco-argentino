@@ -98,8 +98,9 @@ function App() {
     return () => clearTimeout(timer)
   }, [streaks])
 
-  // The 67 moment: a streak that goes 6... and then 7 shows the 67 chip for a
-  // few seconds. Is it good? Is it bad? It's 67.
+  // The 67 moment: a streak that goes 6... and then 7 stops the game for the
+  // full screen ceremony (Settings > 67 loco), or just drops the 67 chip when
+  // that switch is off. Is it good? Is it bad? It's 67.
   const [sixSeven, setSixSeven] = useState<{ team: string; id: number } | null>(null)
 
   // Skin settings (Settings > Skins): background, stick style, streaks on/off
@@ -332,10 +333,10 @@ function App() {
         {/* Score panels side by side */}
         <div className="relative flex-1 flex min-h-0">
           {/* The 67 chip: shows while the scoreboard reads 6 to 7, and for a few
-              seconds after a streak goes 6... 7. Subtle on purpose: taps pass
-              through and the game never stops for it */}
-          {((!threePlayerMode && Math.min(nosotros, ellos) === 6 && Math.max(nosotros, ellos) === 7) || (skin.streaks && sixSeven)) && (
-            <SixSevenChip key={(skin.streaks && sixSeven?.id) || 'score'} />
+              seconds after a streak goes 6... 7 when the crazy takeover is off.
+              Subtle on purpose: taps pass through */}
+          {((!threePlayerMode && Math.min(nosotros, ellos) === 6 && Math.max(nosotros, ellos) === 7) || (skin.streaks && !skin.crazy67 && sixSeven)) && (
+            <SixSevenChip key={(skin.streaks && !skin.crazy67 && sixSeven?.id) || 'score'} />
           )}
           {/* Nosotros */}
           <div className="flex-1 flex flex-col border-r border-green-700 min-h-0">
@@ -416,6 +417,16 @@ function App() {
           </button>
         </div>
       </main>
+
+      {/* The crazy 67 ceremony: a streak that went 6... 7. Below the winner
+          overlay, because reaching 30 outranks even the mystical numbers */}
+      {skin.crazy67 && sixSeven && (
+        <SixSevenTakeover
+          key={sixSeven.id}
+          teamName={teams.find(t => t.key === sixSeven.team)?.name ?? sixSeven.team}
+          color={teamColor(Math.max(0, (['nosotros', 'ellos', 'otros'] as const).indexOf(sixSeven.team as TeamKey)))}
+        />
+      )}
 
       {/* Lightning strike on the team that just reached las buenas */}
       {lightning && (
@@ -649,6 +660,46 @@ function SixSevenChip() {
         <span className="text-xs font-black text-yellow-400 tracking-widest">67</span>
         <span className="six-seven-hand six-seven-hand-alt inline-block text-sm">🫴</span>
       </div>
+    </div>
+  )
+}
+
+// Full screen 67 ceremony. Two giant digits weighing invisible melons, exactly
+// as the ancients foretold. Purely decorative: taps pass through, and it
+// dismisses itself before anyone can ask what it means. (Nobody knows.)
+function SixSevenTakeover({ teamName, color }: { teamName: string; color: string }) {
+  // Vibrating here (post-render) so the tap's own vibrate(10) doesn't stomp it
+  useEffect(() => {
+    if (navigator.vibrate) navigator.vibrate([67, 67, 67, 67, 67, 67, 67])
+  }, [])
+
+  return (
+    <div className="six-seven-overlay pointer-events-none fixed inset-0 z-[45] bg-black/90 flex flex-col items-center justify-center gap-2 px-4" aria-hidden="true">
+      <div className="retro-blink text-yellow-400 text-xs font-bold tracking-[0.3em] whitespace-nowrap">
+        ★ RACHA DE ★
+      </div>
+
+      {/* The digits do the alternating palms-up bob, hands included */}
+      <div className="six-seven-shake flex items-end justify-center gap-8">
+        <div className="six-seven-digit flex flex-col items-center">
+          <span className="text-[6.5rem] leading-none font-black text-yellow-400" style={{ textShadow: '5px 5px 0 #dc2626' }}>6</span>
+          <span className="text-5xl leading-none" style={{ scale: '-1 1' }}>🫴</span>
+        </div>
+        <div className="six-seven-digit six-seven-digit-alt flex flex-col items-center">
+          <span className="text-[6.5rem] leading-none font-black text-yellow-400" style={{ textShadow: '5px 5px 0 #2563eb' }}>7</span>
+          <span className="text-5xl leading-none">🫴</span>
+        </div>
+      </div>
+
+      <div className="winner-slam text-3xl font-black text-white text-center whitespace-nowrap">
+        ¡¡SEIS SIETEEEEE!!
+      </div>
+      <p className="text-green-200 text-sm font-semibold text-center">
+        ¿Es mucho? ¿Es poco? Sí. 🤷
+      </p>
+      <p className="text-sm font-bold text-center truncate max-w-full" style={{ color }}>
+        {teamName} anda pesando melones 🍈🍈
+      </p>
     </div>
   )
 }

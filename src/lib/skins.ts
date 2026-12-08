@@ -107,6 +107,9 @@ export interface SkinSettings {
   stick: StickId
   // Streak badges and the 6... 7 streak chip. Off = a quiet scoreboard.
   streaks: boolean
+  // The full screen 67 takeover when a streak goes 6... 7 (own switch,
+  // works with or without the streak badges)
+  crazy67: boolean
   // Picked colour per stick style; a missing entry keeps the style's own
   stickColors: Partial<Record<StickId, string>>
   // Base colour for the 'custom' background (its panel shade)
@@ -114,7 +117,7 @@ export interface SkinSettings {
 }
 
 const STORAGE_KEY = 'truco-skin'
-const DEFAULT_SKIN: SkinSettings = { background: 'pano', stick: 'linea', streaks: true, stickColors: {}, customBg: '#1e3a5f' }
+const DEFAULT_SKIN: SkinSettings = { background: 'pano', stick: 'linea', streaks: true, crazy67: true, stickColors: {}, customBg: '#1e3a5f' }
 
 function read(): SkinSettings {
   try {
@@ -125,6 +128,7 @@ function read(): SkinSettings {
       background: parsed.background === 'custom' || BACKGROUNDS.some(b => b.id === parsed.background) ? parsed.background! : DEFAULT_SKIN.background,
       stick: STICKS.some(s => s.id === parsed.stick) ? parsed.stick! : DEFAULT_SKIN.stick,
       streaks: typeof parsed.streaks === 'boolean' ? parsed.streaks : DEFAULT_SKIN.streaks,
+      crazy67: typeof parsed.crazy67 === 'boolean' ? parsed.crazy67 : DEFAULT_SKIN.crazy67,
       stickColors: Object.fromEntries(
         STICKS.filter(st => isHex(parsed.stickColors?.[st.id])).map(st => [st.id, parsed.stickColors![st.id]]),
       ),
